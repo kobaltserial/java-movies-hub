@@ -23,12 +23,7 @@ class MoviesPostTest extends BaseMoviesApiTest {
     void postMovie_whenValid_returns201AndCreatedMovie() throws Exception {
         HttpResponse<String> response = post(
                 "application/json",
-                """
-                {
-                    "title": "Интерстеллар",
-                    "year": 2014
-                }
-                """
+                mapperJson("Интерстеллар", 2014)
         );
 
         assertEquals(201, response.statusCode());
@@ -61,12 +56,7 @@ class MoviesPostTest extends BaseMoviesApiTest {
     void postMovie_whenTitleIsEmpty_returns422() throws Exception {
         HttpResponse<String> response = post(
                 "application/json",
-                """
-                {
-                    "title": "   ",
-                    "year": 2014
-                }
-                """
+                mapperJson("   ", 2014)
         );
 
         assertEquals(422, response.statusCode());
@@ -101,11 +91,6 @@ class MoviesPostTest extends BaseMoviesApiTest {
     }
 
     private String mapperJson(String title, int year) {
-        return """
-                {
-                    "title": "%s",
-                    "year": %d
-                }
-                """.formatted(title, year);
+        return "{\"title\": \"" + title + "\", \"year\": " + year + "}";
     }
 }
