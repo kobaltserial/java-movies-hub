@@ -1,8 +1,8 @@
 
 package ru.practicum.moviehub.http;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.google.gson.Gson;
+import com.google.gson.JsonParseException;
 import com.sun.net.httpserver.HttpExchange;
 import ru.practicum.moviehub.api.ErrorResponse;
 import ru.practicum.moviehub.api.NewMovieRequest;
@@ -10,6 +10,7 @@ import ru.practicum.moviehub.model.Movie;
 import ru.practicum.moviehub.store.MoviesStore;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.time.Year;
 import java.util.ArrayList;
 import java.util.List;
@@ -17,7 +18,7 @@ import java.util.List;
 public class MoviesHandler extends BaseHttpHandler {
 
     private final MoviesStore moviesStore;
-    private final ObjectMapper mapper = new ObjectMapper();
+    private final Gson gson = new Gson();
 
     public MoviesHandler(MoviesStore moviesStore) {
         this.moviesStore = moviesStore;
@@ -49,7 +50,7 @@ public class MoviesHandler extends BaseHttpHandler {
                     return;
                 }
 
-                sendJson(ex, 200, mapper.writeValueAsString(movies));
+                sendJson(ex, 200, gson.toJson(movies));
                 return;
             }
 
@@ -65,11 +66,14 @@ public class MoviesHandler extends BaseHttpHandler {
                 NewMovieRequest request;
 
                 try {
-                    request = mapper.readValue(
-                            ex.getRequestBody(),
-                            NewMovieRequest.class
+                    String body = new String(
+                            ex.getRequestBody().readAllBytes(),
+                            StandardCharsets.UTF_8
                     );
-                } catch (JsonProcessingException e) {
+
+                    request = gson.fromJson(body, NewMovieRequest.class);
+
+                } catch (JsonParseException e) {
                     sendError(ex, 400, "Некорректный JSON", List.of());
                     return;
                 }
@@ -100,7 +104,7 @@ public class MoviesHandler extends BaseHttpHandler {
 
                 Movie movie = moviesStore.add(request.getTitle(), request.getYear());
 
-                sendJson(ex, 201, mapper.writeValueAsString(movie));
+                sendJson(ex, 201, gson.toJson(movie));
                 return;
             }
 
@@ -127,7 +131,7 @@ public class MoviesHandler extends BaseHttpHandler {
                     return;
                 }
 
-                sendJson(ex, 200, mapper.writeValueAsString(movie));
+                sendJson(ex, 200, gson.toJson(movie));
                 return;
             }
 
@@ -157,6 +161,6 @@ public class MoviesHandler extends BaseHttpHandler {
             List<String> details
     ) throws IOException {
         ErrorResponse response = new ErrorResponse(error, details);
-        sendJson(ex, status, mapper.writeValueAsString(response));
+        sendJson(ex, status, gson.toJson(response));
     }
 }
